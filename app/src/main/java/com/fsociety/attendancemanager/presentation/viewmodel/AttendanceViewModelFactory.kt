@@ -1,3 +1,4 @@
+
 package com.fsociety.attendancemanager.presentation.viewmodel
 
 import android.content.Context
@@ -22,6 +23,7 @@ class AttendanceViewModelFactory(
         attendanceRecordDao = database.attendanceRecordDao()
     )
 
+    @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(
         modelClass: Class<T>
     ): T {
@@ -30,15 +32,15 @@ class AttendanceViewModelFactory(
 
             modelClass.isAssignableFrom(
                 AcademicYearViewModel::class.java
-            ) -> {
-                AcademicYearViewModel(repository) as T
-            }
+            ) -> AcademicYearViewModel(repository) as T
 
             modelClass.isAssignableFrom(
                 ClassViewModel::class.java
-            ) -> {
-                ClassViewModel(repository) as T
-            }
+            ) -> ClassViewModel(repository) as T
+
+            modelClass.isAssignableFrom(
+                StudentViewModel::class.java
+            ) -> StudentViewModel(repository) as T
 
             else -> throw IllegalArgumentException(
                 "Unknown ViewModel class: ${modelClass.name}"
