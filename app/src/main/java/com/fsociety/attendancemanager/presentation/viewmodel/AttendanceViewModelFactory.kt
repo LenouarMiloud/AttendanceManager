@@ -42,6 +42,10 @@ class AttendanceViewModelFactory(
                 StudentViewModel::class.java
             ) -> StudentViewModel(repository) as T
 
+            modelClass.isAssignableFrom(
+                ClassScheduleViewModel::class.java
+            ) -> ClassScheduleViewModel(repository) as T
+
             else -> throw IllegalArgumentException(
                 "Unknown ViewModel class: ${modelClass.name}"
             )
