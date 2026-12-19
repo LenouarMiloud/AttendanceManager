@@ -50,6 +50,10 @@ class AttendanceViewModelFactory(
                 AttendanceSessionViewModel::class.java
             ) -> AttendanceSessionViewModel(repository) as T
 
+            modelClass.isAssignableFrom(
+                AttendanceRecordViewModel::class.java
+            ) -> AttendanceRecordViewModel(repository) as T
+
             else -> throw IllegalArgumentException(
                 "Unknown ViewModel class: ${modelClass.name}"
             )
