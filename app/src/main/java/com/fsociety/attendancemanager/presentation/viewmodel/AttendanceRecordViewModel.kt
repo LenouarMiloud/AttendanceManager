@@ -1,4 +1,3 @@
-
 package com.fsociety.attendancemanager.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
@@ -6,9 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.fsociety.attendancemanager.data.local.entities.AttendanceRecordEntity
 import com.fsociety.attendancemanager.data.repository.AttendanceRepository
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -18,22 +18,25 @@ class AttendanceRecordViewModel(
 
     private val _selectedSessionId = MutableStateFlow<Int?>(null)
 
-    val selectedSessionId: StateFlow<Int?> =
-        _selectedSessionId.asStateFlow()
+    val selectedSessionId = _selectedSessionId.asStateFlow()
 
     val attendanceRecords = _selectedSessionId
+        .flatMapLatest { sessionId ->
+            if (sessionId == null) {
+                flowOf(emptyList())
+            } else {
+                repository.getAttendanceRecords(sessionId)
+            }
+        }
         .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = null
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5000),
+            emptyList()
         )
 
     fun selectSession(sessionId: Int) {
         _selectedSessionId.value = sessionId
     }
-
-    fun getRecords(sessionId: Int) =
-        repository.getAttendanceRecords(sessionId)
 
     fun saveAttendance(record: AttendanceRecordEntity) {
         viewModelScope.launch {
