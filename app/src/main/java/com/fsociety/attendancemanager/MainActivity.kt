@@ -1,47 +1,44 @@
+
 package com.fsociety.attendancemanager
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.fsociety.attendancemanager.presentation.classes.ClassesScreen
+import com.fsociety.attendancemanager.presentation.viewmodel.AcademicYearViewModel
+import com.fsociety.attendancemanager.presentation.viewmodel.AttendanceViewModelFactory
+import com.fsociety.attendancemanager.presentation.viewmodel.ClassViewModel
 import com.fsociety.attendancemanager.ui.theme.AttendanceManagerTheme
 
 class MainActivity : ComponentActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         enableEdgeToEdge()
+
         setContent {
             AttendanceManagerTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+
+                val factory = AttendanceViewModelFactory(
+                    applicationContext
+                )
+
+                val academicYearViewModel: AcademicYearViewModel = viewModel(
+                    factory = factory
+                )
+
+                val classViewModel: ClassViewModel = viewModel(
+                    factory = factory
+                )
+
+                ClassesScreen(
+                    academicYearViewModel = academicYearViewModel,
+                    classViewModel = classViewModel
+                )
             }
         }
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    AttendanceManagerTheme {
-        Greeting("Android")
     }
 }
