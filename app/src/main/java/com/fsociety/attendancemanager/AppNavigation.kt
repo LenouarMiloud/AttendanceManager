@@ -1,0 +1,96 @@
+
+package com.fsociety.attendancemanager
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.fsociety.attendancemanager.presentation.classes.ClassesScreen
+import com.fsociety.attendancemanager.presentation.students.StudentsScreen
+import com.fsociety.attendancemanager.presentation.viewmodel.AcademicYearViewModel
+import com.fsociety.attendancemanager.presentation.viewmodel.ClassViewModel
+import com.fsociety.attendancemanager.presentation.viewmodel.StudentViewModel
+
+private object AppRoutes {
+    const val CLASSES = "classes"
+    const val STUDENTS = "students"
+}
+
+@Composable
+fun AppNavigation(
+    academicYearViewModel: AcademicYearViewModel,
+    classViewModel: ClassViewModel,
+    studentViewModel: StudentViewModel
+) {
+    val navController = rememberNavController()
+
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+
+    Scaffold(
+        bottomBar = {
+            NavigationBar {
+
+                NavigationBarItem(
+                    selected = currentRoute == AppRoutes.CLASSES,
+                    onClick = {
+                        navController.navigate(AppRoutes.CLASSES) {
+                            popUpTo(AppRoutes.CLASSES) {
+                                inclusive = false
+                            }
+                            launchSingleTop = true
+                        }
+                    },
+                    icon = {},
+                    label = {
+                        Text("الأقسام")
+                    }
+                )
+
+                NavigationBarItem(
+                    selected = currentRoute == AppRoutes.STUDENTS,
+                    onClick = {
+                        navController.navigate(AppRoutes.STUDENTS) {
+                            launchSingleTop = true
+                        }
+                    },
+                    icon = {},
+                    label = {
+                        Text("التلاميذ")
+                    }
+                )
+            }
+        }
+    ) { innerPadding ->
+
+        NavHost(
+            navController = navController,
+            startDestination = AppRoutes.CLASSES,
+            modifier = Modifier.padding(innerPadding)
+        ) {
+
+            composable(AppRoutes.CLASSES) {
+                ClassesScreen(
+                    academicYearViewModel = academicYearViewModel,
+                    classViewModel = classViewModel
+                )
+            }
+
+            composable(AppRoutes.STUDENTS) {
+                StudentsScreen(
+                    academicYearViewModel = academicYearViewModel,
+                    classViewModel = classViewModel,
+                    studentViewModel = studentViewModel
+                )
+            }
+        }
+    }
+}
