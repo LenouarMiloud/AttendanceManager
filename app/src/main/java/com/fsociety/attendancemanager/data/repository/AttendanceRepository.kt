@@ -50,6 +50,10 @@ class AttendanceRepository(
     suspend fun insertStudent(student: StudentEntity): Long =
         studentDao.insert(student)
 
+    suspend fun updateStudent(student: StudentEntity) {
+        studentDao.update(student)
+    }
+
     // Class Schedule
 
     fun getClassSchedule(classId: Int): Flow<List<ClassScheduleEntity>> =
