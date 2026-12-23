@@ -51,6 +51,7 @@ fun StudentsScreen(
     var yearMenuExpanded by remember { mutableStateOf(false) }
     var classMenuExpanded by remember { mutableStateOf(false) }
     var showAddDialog by remember { mutableStateOf(false) }
+    var studentToEdit by remember { mutableStateOf<StudentEntity?>(null) }
 
     LaunchedEffect(academicYears) {
         if (selectedYearId == null && academicYears.isNotEmpty()) {
@@ -171,6 +172,13 @@ fun StudentsScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
+        Text(
+            text = "عدد التلاميذ: ${students.size}",
+            style = MaterialTheme.typography.titleMedium
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
         when {
             academicYears.isEmpty() -> {
                 Text("لا توجد سنة دراسية.")
@@ -189,7 +197,10 @@ fun StudentsScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(students, key = { it.id }) { student ->
-                        StudentItem(student)
+                        StudentItem(
+                            student = student,
+                            onEdit = { studentToEdit = student }
+                        )
                     }
                 }
             }
@@ -210,10 +221,24 @@ fun StudentsScreen(
             }
         )
     }
+
+    studentToEdit?.let { student ->
+        EditStudentDialog(
+            student = student,
+            onDismiss = { studentToEdit = null },
+            onSave = { updatedStudent ->
+                studentViewModel.updateStudent(updatedStudent)
+                studentToEdit = null
+            }
+        )
+    }
 }
 
 @Composable
-private fun StudentItem(student: StudentEntity) {
+private fun StudentItem(
+    student: StudentEntity,
+    onEdit: () -> Unit
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(
@@ -236,6 +261,12 @@ private fun StudentItem(student: StudentEntity) {
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            TextButton(onClick = onEdit) {
+                Text("تعديل البيانات")
+            }
         }
     }
 }
@@ -251,9 +282,7 @@ private fun AddStudentDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text("إضافة تلميذ جديد")
-        },
+        title = { Text("إضافة تلميذ جديد") },
         text = {
             Column {
                 OutlinedTextField(
@@ -288,23 +317,96 @@ private fun AddStudentDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    if (
-                        firstName.isNotBlank() &&
-                        lastName.isNotBlank()
-                    ) {
+                    if (firstName.isNotBlank() && lastName.isNotBlank()) {
                         onAdd(
                             firstName.trim(),
                             lastName.trim(),
-                            studentNumber.trim().takeIf {
-                                it.isNotEmpty()
-                            }
+                            studentNumber.trim().takeIf { it.isNotEmpty() }
                         )
                     }
                 },
-                enabled = firstName.isNotBlank() &&
-                        lastName.isNotBlank()
+                enabled = firstName.isNotBlank() && lastName.isNotBlank()
             ) {
                 Text("إضافة")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("إلغاء")
+            }
+        }
+    )
+}
+
+@Composable
+private fun EditStudentDialog(
+    student: StudentEntity,
+    onDismiss: () -> Unit,
+    onSave: (StudentEntity) -> Unit
+) {
+    var firstName by remember(student.id) {
+        mutableStateOf(student.firstName)
+    }
+
+    var lastName by remember(student.id) {
+        mutableStateOf(student.lastName)
+    }
+
+    var studentNumber by remember(student.id) {
+        mutableStateOf(student.studentNumber.orEmpty())
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("تعديل بيانات التلميذ") },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = lastName,
+                    onValueChange = { lastName = it },
+                    label = { Text("اللقب") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                OutlinedTextField(
+                    value = firstName,
+                    onValueChange = { firstName = it },
+                    label = { Text("الاسم") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                OutlinedTextField(
+                    value = studentNumber,
+                    onValueChange = { studentNumber = it },
+                    label = { Text("رقم التسجيل") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    if (firstName.isNotBlank() && lastName.isNotBlank()) {
+                        onSave(
+                            student.copy(
+                                firstName = firstName.trim(),
+                                lastName = lastName.trim(),
+                                studentNumber = studentNumber.trim()
+                                    .takeIf { it.isNotEmpty() }
+                            )
+                        )
+                    }
+                },
+                enabled = firstName.isNotBlank() && lastName.isNotBlank()
+            ) {
+                Text("حفظ")
             }
         },
         dismissButton = {

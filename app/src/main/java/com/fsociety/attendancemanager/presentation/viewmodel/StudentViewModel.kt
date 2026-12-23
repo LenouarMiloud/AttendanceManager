@@ -59,4 +59,10 @@ class StudentViewModel(
             )
         }
     }
+
+    fun updateStudent(student: StudentEntity) {
+        viewModelScope.launch {
+            repository.updateStudent(student)
+        }
+    }
 }
