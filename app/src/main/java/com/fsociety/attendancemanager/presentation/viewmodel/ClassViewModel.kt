@@ -55,4 +55,15 @@ class ClassViewModel(
             )
         }
     }
+    fun deactivateClass(classId: Int) {
+        viewModelScope.launch {
+            repository.deactivateClass(classId)
+        }
+    }
+
+    fun updateClass(classEntity: ClassEntity) {
+        viewModelScope.launch {
+            repository.updateClass(classEntity)
+        }
+    }
 }
