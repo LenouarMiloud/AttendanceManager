@@ -54,6 +54,10 @@ class AttendanceRepository(
         studentDao.update(student)
     }
 
+    suspend fun deactivateStudent(studentId: Int) {
+        studentDao.deactivate(studentId)
+    }
+
     // Class Schedule
 
     fun getClassSchedule(classId: Int): Flow<List<ClassScheduleEntity>> =

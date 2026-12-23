@@ -52,6 +52,7 @@ fun StudentsScreen(
     var classMenuExpanded by remember { mutableStateOf(false) }
     var showAddDialog by remember { mutableStateOf(false) }
     var studentToEdit by remember { mutableStateOf<StudentEntity?>(null) }
+    var studentToDeactivate by remember { mutableStateOf<StudentEntity?>(null) }
 
     LaunchedEffect(academicYears) {
         if (selectedYearId == null && academicYears.isNotEmpty()) {
@@ -199,7 +200,10 @@ fun StudentsScreen(
                     items(students, key = { it.id }) { student ->
                         StudentItem(
                             student = student,
-                            onEdit = { studentToEdit = student }
+                            onEdit = { studentToEdit = student },
+                            onDeactivate = {
+                                studentToDeactivate = student
+                            }
                         )
                     }
                 }
@@ -232,12 +236,52 @@ fun StudentsScreen(
             }
         )
     }
+    studentToDeactivate?.let { student ->
+        AlertDialog(
+            onDismissRequest = {
+                studentToDeactivate = null
+            },
+            title = {
+                Text("تعطيل التلميذ")
+            },
+            text = {
+                Text(
+                    "هل تريد تعطيل التلميذ " +
+                            "${student.firstName} ${student.lastName}؟ " +
+                            "ستبقى سجلات حضوره وغيابه محفوظة."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        studentViewModel.deactivateStudent(student.id)
+                        studentToDeactivate = null
+                    }
+                ) {
+                    Text(
+                        "تأكيد التعطيل",
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        studentToDeactivate = null
+                    }
+                ) {
+                    Text("إلغاء")
+                }
+            }
+        )
+    }
 }
 
 @Composable
 private fun StudentItem(
     student: StudentEntity,
-    onEdit: () -> Unit
+    onEdit: () -> Unit,
+    onDeactivate: () -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -264,8 +308,19 @@ private fun StudentItem(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            TextButton(onClick = onEdit) {
-                Text("تعديل البيانات")
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                TextButton(onClick = onEdit) {
+                    Text("تعديل")
+                }
+
+                TextButton(onClick = onDeactivate) {
+                    Text(
+                        "تعطيل",
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
             }
         }
     }

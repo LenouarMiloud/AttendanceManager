@@ -65,4 +65,10 @@ class StudentViewModel(
             repository.updateStudent(student)
         }
     }
+
+    fun deactivateStudent(studentId: Int) {
+        viewModelScope.launch {
+            repository.deactivateStudent(studentId)
+        }
+    }
 }
