@@ -55,4 +55,10 @@ class ClassScheduleViewModel(
             )
         }
     }
+
+    fun updateSchedule(schedule: ClassScheduleEntity) {
+        viewModelScope.launch {
+            repository.updateSchedule(schedule)
+        }
+    }
 }

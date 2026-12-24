@@ -74,6 +74,10 @@ class AttendanceRepository(
     suspend fun insertSchedule(schedule: ClassScheduleEntity): Long =
         classScheduleDao.insert(schedule)
 
+    suspend fun updateSchedule(schedule: ClassScheduleEntity) {
+        classScheduleDao.update(schedule)
+    }
+
     // Attendance Sessions
 
     fun getAttendanceSessions(classId: Int): Flow<List<AttendanceSessionEntity>> =
