@@ -19,6 +19,7 @@ interface ClassDao {
     @Query("""
         SELECT * FROM classes
         WHERE academicYearId = :yearId
+        AND isActive = 1
         ORDER BY name ASC
     """)
     fun getByAcademicYear(yearId: Int): Flow<List<ClassEntity>>

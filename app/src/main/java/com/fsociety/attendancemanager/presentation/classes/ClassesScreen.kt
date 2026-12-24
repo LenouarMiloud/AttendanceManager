@@ -30,7 +30,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.fsociety.attendancemanager.data.local.entities.AcademicYearEntity
 import com.fsociety.attendancemanager.data.local.entities.ClassEntity
 import com.fsociety.attendancemanager.presentation.viewmodel.AcademicYearViewModel
 import com.fsociety.attendancemanager.presentation.viewmodel.ClassViewModel
@@ -46,6 +45,8 @@ fun ClassesScreen(
     var selectedYearId by remember { mutableStateOf<Int?>(null) }
     var yearMenuExpanded by remember { mutableStateOf(false) }
     var showAddDialog by remember { mutableStateOf(false) }
+    var classToEdit by remember { mutableStateOf<ClassEntity?>(null) }
+    var classToDeactivate by remember { mutableStateOf<ClassEntity?>(null) }
 
     LaunchedEffect(academicYears) {
         if (selectedYearId == null && academicYears.isNotEmpty()) {
@@ -126,7 +127,7 @@ fun ClassesScreen(
             }
 
             classes.isEmpty() -> {
-                Text("لا توجد أقسام في هذه السنة الدراسية.")
+                Text("لا توجد أقسام نشطة في هذه السنة الدراسية.")
             }
 
             else -> {
@@ -134,7 +135,11 @@ fun ClassesScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(classes, key = { it.id }) { classEntity ->
-                        ClassItem(classEntity)
+                        ClassItem(
+                            classEntity = classEntity,
+                            onEdit = { classToEdit = classEntity },
+                            onDeactivate = { classToDeactivate = classEntity }
+                        )
                     }
                 }
             }
@@ -154,10 +159,56 @@ fun ClassesScreen(
             }
         )
     }
+
+    classToEdit?.let { classEntity ->
+        EditClassDialog(
+            classEntity = classEntity,
+            onDismiss = { classToEdit = null },
+            onSave = { updatedClass ->
+                classViewModel.updateClass(updatedClass)
+                classToEdit = null
+            }
+        )
+    }
+
+    classToDeactivate?.let { classEntity ->
+        AlertDialog(
+            onDismissRequest = { classToDeactivate = null },
+            title = { Text("تعطيل القسم") },
+            text = {
+                Text(
+                    "هل تريد تعطيل القسم ${classEntity.name}؟ " +
+                            "ستبقى بيانات التلاميذ وسجلات الحضور محفوظة."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        classViewModel.deactivateClass(classEntity.id)
+                        classToDeactivate = null
+                    }
+                ) {
+                    Text(
+                        "تأكيد التعطيل",
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { classToDeactivate = null }) {
+                    Text("إلغاء")
+                }
+            }
+        )
+    }
 }
 
 @Composable
-private fun ClassItem(classEntity: ClassEntity) {
+private fun ClassItem(
+    classEntity: ClassEntity,
+    onEdit: () -> Unit,
+    onDeactivate: () -> Unit
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -176,6 +227,23 @@ private fun ClassItem(classEntity: ClassEntity) {
                 text = "المستوى: ${classEntity.level}",
                 style = MaterialTheme.typography.bodyMedium
             )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                TextButton(onClick = onEdit) {
+                    Text("تعديل")
+                }
+
+                TextButton(onClick = onDeactivate) {
+                    Text(
+                        "تعطيل",
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
         }
     }
 }
@@ -222,6 +290,68 @@ private fun AddClassDialog(
                 enabled = className.isNotBlank() && classLevel.isNotBlank()
             ) {
                 Text("إضافة")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("إلغاء")
+            }
+        }
+    )
+}
+
+@Composable
+private fun EditClassDialog(
+    classEntity: ClassEntity,
+    onDismiss: () -> Unit,
+    onSave: (ClassEntity) -> Unit
+) {
+    var className by remember(classEntity.id) {
+        mutableStateOf(classEntity.name)
+    }
+    var classLevel by remember(classEntity.id) {
+        mutableStateOf(classEntity.level)
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("تعديل القسم") },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = className,
+                    onValueChange = { className = it },
+                    label = { Text("اسم القسم") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                OutlinedTextField(
+                    value = classLevel,
+                    onValueChange = { classLevel = it },
+                    label = { Text("المستوى الدراسي") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    if (className.isNotBlank() && classLevel.isNotBlank()) {
+                        onSave(
+                            classEntity.copy(
+                                name = className.trim(),
+                                level = classLevel.trim()
+                            )
+                        )
+                    }
+                },
+                enabled = className.isNotBlank() && classLevel.isNotBlank()
+            ) {
+                Text("حفظ التعديلات")
             }
         },
         dismissButton = {
