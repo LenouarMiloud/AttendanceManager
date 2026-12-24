@@ -8,6 +8,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fsociety.attendancemanager.presentation.viewmodel.AcademicYearViewModel
 import com.fsociety.attendancemanager.presentation.viewmodel.AttendanceViewModelFactory
+import com.fsociety.attendancemanager.presentation.viewmodel.ClassScheduleViewModel
 import com.fsociety.attendancemanager.presentation.viewmodel.ClassViewModel
 import com.fsociety.attendancemanager.presentation.viewmodel.StudentViewModel
 import com.fsociety.attendancemanager.ui.theme.AttendanceManagerTheme
@@ -35,10 +36,14 @@ class MainActivity : ComponentActivity() {
                 val studentViewModel: StudentViewModel =
                     viewModel(factory = factory)
 
+                val scheduleViewModel: ClassScheduleViewModel =
+                    viewModel(factory = factory)
+
                 AppNavigation(
                     academicYearViewModel = academicYearViewModel,
                     classViewModel = classViewModel,
-                    studentViewModel = studentViewModel
+                    studentViewModel = studentViewModel,
+                    scheduleViewModel = scheduleViewModel
                 )
             }
         }

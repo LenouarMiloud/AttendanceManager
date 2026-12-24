@@ -14,21 +14,25 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.fsociety.attendancemanager.presentation.classes.ClassesScreen
+import com.fsociety.attendancemanager.presentation.schedule.ScheduleScreen
 import com.fsociety.attendancemanager.presentation.students.StudentsScreen
 import com.fsociety.attendancemanager.presentation.viewmodel.AcademicYearViewModel
 import com.fsociety.attendancemanager.presentation.viewmodel.ClassViewModel
+import com.fsociety.attendancemanager.presentation.viewmodel.ClassScheduleViewModel
 import com.fsociety.attendancemanager.presentation.viewmodel.StudentViewModel
 
 private object AppRoutes {
     const val CLASSES = "classes"
     const val STUDENTS = "students"
+    const val SCHEDULE = "schedule"
 }
 
 @Composable
 fun AppNavigation(
     academicYearViewModel: AcademicYearViewModel,
     classViewModel: ClassViewModel,
-    studentViewModel: StudentViewModel
+    studentViewModel: StudentViewModel,
+    scheduleViewModel: ClassScheduleViewModel
 ) {
     val navController = rememberNavController()
 
@@ -38,21 +42,15 @@ fun AppNavigation(
     Scaffold(
         bottomBar = {
             NavigationBar {
-
                 NavigationBarItem(
                     selected = currentRoute == AppRoutes.CLASSES,
                     onClick = {
                         navController.navigate(AppRoutes.CLASSES) {
-                            popUpTo(AppRoutes.CLASSES) {
-                                inclusive = false
-                            }
                             launchSingleTop = true
                         }
                     },
                     icon = {},
-                    label = {
-                        Text("الأقسام")
-                    }
+                    label = { Text("الأقسام") }
                 )
 
                 NavigationBarItem(
@@ -63,9 +61,18 @@ fun AppNavigation(
                         }
                     },
                     icon = {},
-                    label = {
-                        Text("التلاميذ")
-                    }
+                    label = { Text("التلاميذ") }
+                )
+
+                NavigationBarItem(
+                    selected = currentRoute == AppRoutes.SCHEDULE,
+                    onClick = {
+                        navController.navigate(AppRoutes.SCHEDULE) {
+                            launchSingleTop = true
+                        }
+                    },
+                    icon = {},
+                    label = { Text("الجدول") }
                 )
             }
         }
@@ -76,7 +83,6 @@ fun AppNavigation(
             startDestination = AppRoutes.CLASSES,
             modifier = Modifier.padding(innerPadding)
         ) {
-
             composable(AppRoutes.CLASSES) {
                 ClassesScreen(
                     academicYearViewModel = academicYearViewModel,
@@ -89,6 +95,14 @@ fun AppNavigation(
                     academicYearViewModel = academicYearViewModel,
                     classViewModel = classViewModel,
                     studentViewModel = studentViewModel
+                )
+            }
+
+            composable(AppRoutes.SCHEDULE) {
+                ScheduleScreen(
+                    academicYearViewModel = academicYearViewModel,
+                    classViewModel = classViewModel,
+                    scheduleViewModel = scheduleViewModel
                 )
             }
         }
