@@ -126,7 +126,11 @@ fun AppNavigation(
             }
 
             composable(AppRoutes.ATTENDANCE) {
-                AttendanceScreen()
+                AttendanceScreen(
+                    academicYearViewModel = academicYearViewModel,
+                    classViewModel = classViewModel,
+                    studentViewModel = studentViewModel
+                )
             }
         }
     }
