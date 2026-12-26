@@ -10,12 +10,17 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -27,20 +32,85 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.fsociety.attendancemanager.presentation.viewmodel.AcademicYearViewModel
 import com.fsociety.attendancemanager.presentation.viewmodel.ClassViewModel
+import com.fsociety.attendancemanager.presentation.viewmodel.ClassScheduleViewModel
 import com.fsociety.attendancemanager.presentation.viewmodel.StudentViewModel
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+import java.util.TimeZone
+
+private const val DAILY = "DAILY"
+private const val SESSION = "SESSION"
+
+private fun todayUtcMillis(): Long {
+    return Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+}
+
+private fun getDayOfWeek(dateMillis: Long): Int {
+    val calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+    calendar.timeInMillis = dateMillis
+
+    return when (calendar.get(Calendar.DAY_OF_WEEK)) {
+        Calendar.SUNDAY -> 7
+        Calendar.MONDAY -> 1
+        Calendar.TUESDAY -> 2
+        Calendar.WEDNESDAY -> 3
+        else -> -1
+    }
+}
+
+private fun getDayName(day: Int): String {
+    return when (day) {
+        7 -> "الأحد"
+        1 -> "الإثنين"
+        2 -> "الثلاثاء"
+        3 -> "الأربعاء"
+        else -> "غير متاح"
+    }
+}
+
+private fun formatDate(dateMillis: Long): String {
+    val formatter = SimpleDateFormat(
+        "dd/MM/yyyy",
+        Locale("ar", "DZ")
+    )
+    formatter.timeZone = TimeZone.getTimeZone("UTC")
+    return formatter.format(dateMillis)
+}
 
 @Composable
 fun AttendanceScreen(
     academicYearViewModel: AcademicYearViewModel,
     classViewModel: ClassViewModel,
-    studentViewModel: StudentViewModel
+    studentViewModel: StudentViewModel,
+    scheduleViewModel: ClassScheduleViewModel
 ) {
     val currentYear by academicYearViewModel.currentAcademicYear.collectAsState()
     val classes by classViewModel.classes.collectAsState()
     val students by studentViewModel.students.collectAsState()
+    val schedules by scheduleViewModel.schedules.collectAsState()
 
     var selectedClassId by remember { mutableStateOf<Int?>(null) }
     var classMenuExpanded by remember { mutableStateOf(false) }
+
+    var selectedDateMillis by remember {
+        mutableStateOf(todayUtcMillis())
+    }
+
+    var showDatePicker by remember { mutableStateOf(false) }
+
+    var selectedType by remember {
+        mutableStateOf(DAILY)
+    }
+
+    var selectedSessionNumber by remember {
+        mutableStateOf<Int?>(null)
+    }
 
     LaunchedEffect(currentYear?.id) {
         currentYear?.let {
@@ -52,11 +122,62 @@ fun AttendanceScreen(
     LaunchedEffect(selectedClassId) {
         selectedClassId?.let {
             studentViewModel.selectClass(it)
+            scheduleViewModel.selectClass(it)
         }
+
+        selectedType = DAILY
+        selectedSessionNumber = null
+    }
+
+    LaunchedEffect(selectedDateMillis) {
+        selectedType = DAILY
+        selectedSessionNumber = null
     }
 
     val selectedClass = classes.find { it.id == selectedClassId }
+
     val activeStudents = students.filter { it.isActive }
+
+    val selectedDay = getDayOfWeek(selectedDateMillis)
+
+    val todaySchedules = schedules
+        .filter { it.dayOfWeek == selectedDay }
+        .sortedBy { it.sessionNumber }
+
+    if (showDatePicker) {
+        val datePickerState = rememberDatePickerState(
+            initialSelectedDateMillis = selectedDateMillis
+        )
+
+        DatePickerDialog(
+            onDismissRequest = {
+                showDatePicker = false
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        datePickerState.selectedDateMillis?.let {
+                            selectedDateMillis = it
+                        }
+                        showDatePicker = false
+                    }
+                ) {
+                    Text("تأكيد")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showDatePicker = false
+                    }
+                ) {
+                    Text("إلغاء")
+                }
+            }
+        ) {
+            DatePicker(state = datePickerState)
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -87,42 +208,110 @@ fun AttendanceScreen(
                     }"
                 )
 
-                Column {
-                    Text(
-                        text = "القسم",
-                        style = MaterialTheme.typography.labelLarge
-                    )
+                Text("القسم")
 
-                    OutlinedButton(
-                        onClick = { classMenuExpanded = true },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = selectedClass?.name
-                                ?: "اختر القسم"
+                OutlinedButton(
+                    onClick = { classMenuExpanded = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(selectedClass?.name ?: "اختر القسم")
+                }
+
+                DropdownMenu(
+                    expanded = classMenuExpanded,
+                    onDismissRequest = {
+                        classMenuExpanded = false
+                    }
+                ) {
+                    classes.forEach { classEntity ->
+                        DropdownMenuItem(
+                            text = {
+                                Text("${classEntity.name} - ${classEntity.level}")
+                            },
+                            onClick = {
+                                selectedClassId = classEntity.id
+                                classMenuExpanded = false
+                            }
                         )
                     }
+                }
 
-                    DropdownMenu(
-                        expanded = classMenuExpanded,
-                        onDismissRequest = {
-                            classMenuExpanded = false
+                Text("تاريخ التسجيل")
+
+                OutlinedButton(
+                    onClick = {
+                        showDatePicker = true
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(formatDate(selectedDateMillis))
+                }
+
+                Text(
+                    text = "اليوم: ${getDayName(selectedDay)}",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+
+                Text(
+                    text = "نوع التسجيل",
+                    style = MaterialTheme.typography.titleMedium
+                )
+
+                OutlinedButton(
+                    onClick = {
+                        selectedType = DAILY
+                        selectedSessionNumber = null
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        if (selectedType == DAILY) {
+                            "✓ يوم كامل"
+                        } else {
+                            "يوم كامل"
                         }
-                    ) {
-                        classes.forEach { classEntity ->
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        "${classEntity.name} - ${classEntity.level}"
-                                    )
-                                },
+                    )
+                }
+
+                if (selectedClassId != null) {
+                    if (todaySchedules.isEmpty()) {
+                        Text(
+                            text = "لا توجد حصة مجدولة لهذا القسم في هذا اليوم."
+                        )
+                    } else {
+                        todaySchedules.forEach { schedule ->
+                            OutlinedButton(
                                 onClick = {
-                                    selectedClassId = classEntity.id
-                                    classMenuExpanded = false
+                                    selectedType = SESSION
+                                    selectedSessionNumber = schedule.sessionNumber
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                val selected =
+                                    selectedType == SESSION &&
+                                            selectedSessionNumber == schedule.sessionNumber
+
+                                val time = if (
+                                    schedule.startTime != null &&
+                                    schedule.endTime != null
+                                ) {
+                                    " (${schedule.startTime} - ${schedule.endTime})"
+                                } else {
+                                    ""
                                 }
-                            )
+
+                                Text(
+                                    text = if (selected) {
+                                        "✓ الحصة ${schedule.sessionNumber}$time"
+                                    } else {
+                                        "الحصة ${schedule.sessionNumber}$time"
+                                    }
+                                )
+                            }
                         }
                     }
+                } else {
+                    Text("اختر القسم لعرض حصصه.")
                 }
 
                 if (currentYear == null) {
@@ -155,9 +344,7 @@ fun AttendanceScreen(
                     }
 
                     else -> {
-                        Text(
-                            text = "عدد التلاميذ: ${activeStudents.size}"
-                        )
+                        Text("عدد التلاميذ: ${activeStudents.size}")
 
                         LazyColumn(
                             modifier = Modifier
@@ -179,13 +366,10 @@ fun AttendanceScreen(
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
                                         Text(
-                                            text = "${student.lastName} ${student.firstName}"
+                                            "${student.lastName} ${student.firstName}"
                                         )
 
-                                        Text(
-                                            text = student.studentNumber
-                                                ?: ""
-                                        )
+                                        Text(student.studentNumber ?: "")
                                     }
                                 }
                             }

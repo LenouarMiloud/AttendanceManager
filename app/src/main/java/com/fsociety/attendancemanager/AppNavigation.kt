@@ -129,7 +129,8 @@ fun AppNavigation(
                 AttendanceScreen(
                     academicYearViewModel = academicYearViewModel,
                     classViewModel = classViewModel,
-                    studentViewModel = studentViewModel
+                    studentViewModel = studentViewModel,
+                    scheduleViewModel = scheduleViewModel
                 )
             }
         }
