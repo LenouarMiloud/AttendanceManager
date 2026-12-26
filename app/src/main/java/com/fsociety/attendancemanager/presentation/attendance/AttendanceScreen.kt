@@ -6,10 +6,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.DatePicker
@@ -138,6 +137,35 @@ fun AttendanceScreen(
 
     val activeStudents = students.filter { it.isActive }
 
+    var attendanceStatuses by remember {
+        mutableStateOf<Map<Int, String>>(emptyMap())
+    }
+
+    LaunchedEffect(
+        selectedClassId,
+        selectedDateMillis,
+        selectedType,
+        selectedSessionNumber,
+        activeStudents.map { it.id }
+    ) {
+        attendanceStatuses = activeStudents.associate { student ->
+            student.id to "PRESENT"
+        }
+    }
+
+    val presentCount = activeStudents.count {
+        attendanceStatuses[it.id] == "PRESENT" ||
+                attendanceStatuses[it.id] == null
+    }
+
+    val absentCount = activeStudents.count {
+        attendanceStatuses[it.id] == "ABSENT"
+    }
+
+    val lateCount = activeStudents.count {
+        attendanceStatuses[it.id] == "LATE"
+    }
+
     val selectedDay = getDayOfWeek(selectedDateMillis)
 
     val todaySchedules = schedules
@@ -182,6 +210,7 @@ fun AttendanceScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -344,32 +373,107 @@ fun AttendanceScreen(
                     }
 
                     else -> {
-                        Text("عدد التلاميذ: ${activeStudents.size}")
 
-                        LazyColumn(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = 400.dp),
+                        Text("إجمالي التلاميذ: ${activeStudents.size}")
+
+                        Text(
+                            text = "الحاضرون: $presentCount",
+                            color = MaterialTheme.colorScheme.primary
+                        )
+
+                        Text(
+                            text = "الغائبون: $absentCount",
+                            color = MaterialTheme.colorScheme.error
+                        )
+
+                        Text(
+                            text = "المتأخرون: $lateCount",
+                            color = MaterialTheme.colorScheme.tertiary
+                        )
+
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            items(
-                                items = activeStudents,
-                                key = { it.id }
-                            ) { student ->
+                            activeStudents.forEach { student ->
                                 Card(
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Row(
+                                    Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(12.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                        verticalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
+
                                         Text(
-                                            "${student.lastName} ${student.firstName}"
+                                            text = "${student.lastName} ${student.firstName}",
+                                            style = MaterialTheme.typography.titleMedium
                                         )
 
-                                        Text(student.studentNumber ?: "")
+                                        if (!student.studentNumber.isNullOrBlank()) {
+                                            Text(
+                                                text = "رقم التلميذ: ${student.studentNumber}",
+                                                style = MaterialTheme.typography.bodySmall
+                                            )
+                                        }
+
+                                        val currentStatus =
+                                            attendanceStatuses[student.id] ?: "PRESENT"
+
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+
+                                            OutlinedButton(
+                                                onClick = {
+                                                    attendanceStatuses =
+                                                        attendanceStatuses + (student.id to "PRESENT")
+                                                },
+                                                modifier = Modifier.weight(1f)
+                                            ) {
+                                                Text(
+                                                    if (currentStatus == "PRESENT") {
+                                                        "✓ حاضر"
+                                                    } else {
+                                                        "حاضر"
+                                                    }
+                                                )
+                                            }
+
+                                            OutlinedButton(
+                                                onClick = {
+                                                    attendanceStatuses =
+                                                        attendanceStatuses + (student.id to "ABSENT")
+                                                },
+                                                modifier = Modifier.weight(1f)
+                                            ) {
+                                                Text(
+                                                    if (currentStatus == "ABSENT") {
+                                                        "✓ غائب"
+                                                    } else {
+                                                        "غائب"
+                                                    }
+                                                )
+                                            }
+
+                                            OutlinedButton(
+                                                onClick = {
+                                                    attendanceStatuses =
+                                                        attendanceStatuses + (student.id to "LATE")
+                                                },
+                                                modifier = Modifier.weight(1f)
+                                            ) {
+                                                Text(
+                                                    if (currentStatus == "LATE") {
+                                                        "✓ متأخر"
+                                                    } else {
+                                                        "متأخر"
+                                                    }
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
