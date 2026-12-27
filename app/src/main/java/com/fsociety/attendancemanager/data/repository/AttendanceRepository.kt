@@ -111,7 +111,8 @@ class AttendanceRepository(
         record: AttendanceRecordEntity
     ): Long = attendanceRecordDao.insert(record)
 
-    suspend fun saveAttendanceRecords(
-        records: List<AttendanceRecordEntity>
-    ) = attendanceRecordDao.insertAll(records)
+    suspend fun saveAttendanceRecords(records: List<AttendanceRecordEntity>) {
+        if (records.isEmpty()) return
+        attendanceRecordDao.upsertAll(records)
+    }
 }

@@ -30,6 +30,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.fsociety.attendancemanager.presentation.viewmodel.AcademicYearViewModel
+import com.fsociety.attendancemanager.presentation.viewmodel.AttendanceRecordViewModel
+import com.fsociety.attendancemanager.presentation.viewmodel.AttendanceSessionViewModel
 import com.fsociety.attendancemanager.presentation.viewmodel.ClassViewModel
 import com.fsociety.attendancemanager.presentation.viewmodel.ClassScheduleViewModel
 import com.fsociety.attendancemanager.presentation.viewmodel.StudentViewModel
@@ -87,7 +89,9 @@ fun AttendanceScreen(
     academicYearViewModel: AcademicYearViewModel,
     classViewModel: ClassViewModel,
     studentViewModel: StudentViewModel,
-    scheduleViewModel: ClassScheduleViewModel
+    scheduleViewModel: ClassScheduleViewModel,
+    attendanceSessionViewModel: AttendanceSessionViewModel,
+    attendanceRecordViewModel: AttendanceRecordViewModel
 ) {
     val currentYear by academicYearViewModel.currentAcademicYear.collectAsState()
     val classes by classViewModel.classes.collectAsState()

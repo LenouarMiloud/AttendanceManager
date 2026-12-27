@@ -8,6 +8,7 @@ import com.fsociety.attendancemanager.data.repository.AttendanceRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
@@ -51,5 +52,11 @@ class AttendanceRecordViewModel(
         viewModelScope.launch {
             repository.saveAttendanceRecord(record)
         }
+    }
+
+    suspend fun getAttendanceRecordsOnce(
+        sessionId: Int
+    ): List<AttendanceRecordEntity> {
+        return repository.getAttendanceRecords(sessionId).first()
     }
 }

@@ -130,7 +130,9 @@ fun AppNavigation(
                     academicYearViewModel = academicYearViewModel,
                     classViewModel = classViewModel,
                     studentViewModel = studentViewModel,
-                    scheduleViewModel = scheduleViewModel
+                    scheduleViewModel = scheduleViewModel,
+                    attendanceSessionViewModel = attendanceSessionViewModel,
+                    attendanceRecordViewModel = attendanceRecordViewModel
                 )
             }
         }

@@ -66,4 +66,18 @@ class AttendanceSessionViewModel(
 
         return sessionId.toInt()
     }
+
+    suspend fun findExistingSessionId(
+        classId: Int,
+        date: Long,
+        sessionType: String,
+        sessionNumber: Int?
+    ): Int? {
+        return repository.findAttendanceSession(
+            classId = classId,
+            date = date,
+            sessionType = sessionType,
+            sessionNumber = sessionNumber
+        )?.id
+    }
 }

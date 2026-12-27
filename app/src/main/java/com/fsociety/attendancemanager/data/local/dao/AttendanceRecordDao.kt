@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import androidx.room.Upsert
 import com.fsociety.attendancemanager.data.local.entities.AttendanceRecordEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -51,4 +52,7 @@ interface AttendanceRecordDao {
         WHERE sessionId = :sessionId
     """)
     suspend fun deleteBySession(sessionId: Int)
+
+    @Upsert
+    suspend fun upsertAll(records: List<AttendanceRecordEntity>)
 }
