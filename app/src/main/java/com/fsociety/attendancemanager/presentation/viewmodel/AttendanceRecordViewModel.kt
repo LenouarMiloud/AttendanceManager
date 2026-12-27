@@ -1,3 +1,4 @@
+
 package com.fsociety.attendancemanager.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
@@ -38,15 +39,17 @@ class AttendanceRecordViewModel(
         _selectedSessionId.value = sessionId
     }
 
+    suspend fun saveAttendanceList(
+        records: List<AttendanceRecordEntity>
+    ) {
+        if (records.isEmpty()) return
+
+        repository.saveAttendanceRecords(records)
+    }
+
     fun saveAttendance(record: AttendanceRecordEntity) {
         viewModelScope.launch {
             repository.saveAttendanceRecord(record)
-        }
-    }
-
-    fun saveAttendanceList(records: List<AttendanceRecordEntity>) {
-        viewModelScope.launch {
-            repository.saveAttendanceRecords(records)
         }
     }
 }

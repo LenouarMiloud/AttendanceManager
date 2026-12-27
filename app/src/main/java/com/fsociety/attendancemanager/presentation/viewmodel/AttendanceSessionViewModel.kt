@@ -36,23 +36,34 @@ class AttendanceSessionViewModel(
         selectedClassId.value = classId
     }
 
-    fun addAttendanceSession(
+    suspend fun getOrCreateAttendanceSession(
         classId: Int,
         date: Long,
         sessionType: String,
         sessionNumber: Int?,
-        note: String?
-    ) {
-        viewModelScope.launch {
-            repository.insertAttendanceSession(
-                AttendanceSessionEntity(
-                    classId = classId,
-                    date = date,
-                    sessionType = sessionType,
-                    sessionNumber = sessionNumber,
-                    note = note
-                )
-            )
+        note: String? = null
+    ): Int {
+        val existingSession = repository.findAttendanceSession(
+            classId = classId,
+            date = date,
+            sessionType = sessionType,
+            sessionNumber = sessionNumber
+        )
+
+        if (existingSession != null) {
+            return existingSession.id
         }
+
+        val sessionId = repository.insertAttendanceSession(
+            AttendanceSessionEntity(
+                classId = classId,
+                date = date,
+                sessionType = sessionType,
+                sessionNumber = sessionNumber,
+                note = note
+            )
+        )
+
+        return sessionId.toInt()
     }
 }

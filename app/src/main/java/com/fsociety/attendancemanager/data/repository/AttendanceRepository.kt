@@ -83,6 +83,19 @@ class AttendanceRepository(
     fun getAttendanceSessions(classId: Int): Flow<List<AttendanceSessionEntity>> =
         attendanceSessionDao.getByClass(classId)
 
+    suspend fun findAttendanceSession(
+        classId: Int,
+        date: Long,
+        sessionType: String,
+        sessionNumber: Int?
+    ): AttendanceSessionEntity? =
+        attendanceSessionDao.findSession(
+            classId = classId,
+            date = date,
+            sessionType = sessionType,
+            sessionNumber = sessionNumber
+        )
+
     suspend fun insertAttendanceSession(
         session: AttendanceSessionEntity
     ): Long = attendanceSessionDao.insert(session)
