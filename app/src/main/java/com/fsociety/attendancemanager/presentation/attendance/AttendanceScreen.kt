@@ -26,15 +26,18 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.fsociety.attendancemanager.data.local.entities.AttendanceRecordEntity
 import com.fsociety.attendancemanager.presentation.viewmodel.AcademicYearViewModel
 import com.fsociety.attendancemanager.presentation.viewmodel.AttendanceRecordViewModel
 import com.fsociety.attendancemanager.presentation.viewmodel.AttendanceSessionViewModel
 import com.fsociety.attendancemanager.presentation.viewmodel.ClassViewModel
 import com.fsociety.attendancemanager.presentation.viewmodel.ClassScheduleViewModel
 import com.fsociety.attendancemanager.presentation.viewmodel.StudentViewModel
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -145,6 +148,16 @@ fun AttendanceScreen(
         mutableStateOf<Map<Int, String>>(emptyMap())
     }
 
+    val coroutineScope = rememberCoroutineScope()
+
+    var isSaving by remember {
+        mutableStateOf(false)
+    }
+
+    var saveMessage by remember {
+        mutableStateOf<String?>(null)
+    }
+
     LaunchedEffect(
         selectedClassId,
         selectedDateMillis,
@@ -152,9 +165,35 @@ fun AttendanceScreen(
         selectedSessionNumber,
         activeStudents.map { it.id }
     ) {
-        attendanceStatuses = activeStudents.associate { student ->
+        val defaultStatuses = activeStudents.associate { student ->
             student.id to "PRESENT"
         }
+
+        attendanceStatuses = defaultStatuses
+
+        val classId = selectedClassId ?: return@LaunchedEffect
+
+        val sessionNumber = if (selectedType == DAILY) {
+            null
+        } else {
+            selectedSessionNumber ?: return@LaunchedEffect
+        }
+
+        val sessionId = attendanceSessionViewModel.findExistingSessionId(
+            classId = classId,
+            date = selectedDateMillis,
+            sessionType = selectedType,
+            sessionNumber = sessionNumber
+        ) ?: return@LaunchedEffect
+
+        val savedRecords = attendanceRecordViewModel
+            .getAttendanceRecordsOnce(sessionId)
+
+        val savedStatuses = savedRecords.associate { record ->
+            record.studentId to record.status
+        }
+
+        attendanceStatuses = defaultStatuses + savedStatuses
     }
 
     val presentCount = activeStudents.count {
@@ -485,6 +524,70 @@ fun AttendanceScreen(
                     }
                 }
             }
+        }
+        Button(
+            onClick = {
+                coroutineScope.launch {
+                    val classId = selectedClassId ?: return@launch
+
+                    val sessionNumber = if (selectedType == DAILY) {
+                        null
+                    } else {
+                        selectedSessionNumber ?: return@launch
+                    }
+
+                    isSaving = true
+                    saveMessage = null
+
+                    try {
+                        val sessionId =
+                            attendanceSessionViewModel.getOrCreateAttendanceSession(
+                                classId = classId,
+                                date = selectedDateMillis,
+                                sessionType = selectedType,
+                                sessionNumber = sessionNumber
+                            )
+
+                        val records = activeStudents.map { student ->
+                            AttendanceRecordEntity(
+                                sessionId = sessionId,
+                                studentId = student.id,
+                                status = attendanceStatuses[student.id] ?: "PRESENT"
+                            )
+                        }
+
+                        attendanceRecordViewModel.saveAttendanceList(records)
+
+                        attendanceRecordViewModel.selectSession(sessionId)
+
+                        saveMessage = "تم حفظ الحضور بنجاح."
+                    } catch (exception: Exception) {
+                        saveMessage = "تعذر حفظ الحضور. حاول مرة أخرى."
+                    } finally {
+                        isSaving = false
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = selectedClassId != null &&
+                    activeStudents.isNotEmpty() &&
+                    !isSaving &&
+                    (selectedType == DAILY || selectedSessionNumber != null)
+        ) {
+            Text(
+                if (isSaving) "جارٍ الحفظ..." else "حفظ الحضور"
+            )
+        }
+
+        saveMessage?.let { message ->
+            Text(
+                text = message,
+                color = if (message.startsWith("تم")) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.error
+                }
+            )
         }
     }
 }
